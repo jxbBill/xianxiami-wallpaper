@@ -1,0 +1,2 @@
+# xianxiami-wallpaper
+项目的前端的前台是采用的闲虾米壁纸小程序，采用的是uni-app，Vue3语法，后台是自己设计的管理后台，采用Vue3语法，后端是采用SpringBoot3编写的Java后端
