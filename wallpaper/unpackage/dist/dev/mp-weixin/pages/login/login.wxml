@@ -1,0 +1,1 @@
+<view class="loginLayout data-v-e4e4508d"><image class="background data-v-e4e4508d" src="{{a}}"></image><view class="login-form data-v-e4e4508d"><button class="data-v-e4e4508d" bindtap="{{b}}">微信登录</button></view></view>

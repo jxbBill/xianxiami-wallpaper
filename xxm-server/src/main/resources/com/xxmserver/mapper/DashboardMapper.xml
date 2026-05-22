@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.xxmserver.mapper.DashboardMapper">
+
+    <!--获取管理员近7天的操作次数-->
+    <select id="getOperationsCount" resultType="java.util.Map">
+    <![CDATA[
+        SELECT logDate, SUM(recordCount) AS recordCount
+        FROM (
+                 SELECT DATE(operate_time) AS logDate, COUNT(*) AS recordCount
+            FROM xxmtb_operatelog
+        WHERE operate_time >= CURDATE() - INTERVAL 7 DAY
+          AND operate_time < CURDATE()
+        GROUP BY DATE(operate_time)
+
+        UNION ALL
+
+        SELECT DATE(CURDATE() - INTERVAL 1 DAY), 0
+        UNION ALL
+        SELECT DATE(CURDATE() - INTERVAL 2 DAY), 0
+        UNION ALL
+        SELECT DATE(CURDATE() - INTERVAL 3 DAY), 0
+        UNION ALL
+        SELECT DATE(CURDATE() - INTERVAL 4 DAY), 0
+        UNION ALL
+        SELECT DATE(CURDATE() - INTERVAL 5 DAY), 0
+        UNION ALL
+        SELECT DATE(CURDATE() - INTERVAL 6 DAY), 0
+        UNION ALL
+        SELECT DATE(CURDATE() - INTERVAL 7 DAY), 0
+            ) AS combined_data
+        GROUP BY logDate
+        ORDER BY logDate DESC;
+        ]]>
+</select>
+    <!--获取活跃用户数-->
+    <select id="getActiveCount" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT user_id) AS distinct_user_count
+        FROM xxmtb_wallpaperuser
+        WHERE update_time BETWEEN #{dataBegin} AND #{dataEnd}
+    </select>
+
+    <!--获取壁纸下载总量-->
+    <select id="getDownloadCount" resultType="java.lang.Integer">
+        SELECT
+            SUM(wd.download_count) AS total_download_count
+        FROM
+            xxmtb_wallpaperdynamic wd
+                JOIN
+            xxmtb_wallpaperuser wu ON wd.wallid = wu.wallpaper_id
+        WHERE
+            wu.update_time BETWEEN #{dataBegin} AND #{dataEnd}
+          AND wu.action_type = 'download'
+    </select>
+    <!--获取壁纸评分总量-->
+    <select id="getRatingCount" resultType="java.lang.Integer">
+        SELECT
+            COUNT(*) AS score_count
+        FROM
+            xxmtb_wallpaperuser
+        WHERE
+            action_type = 'score'
+          AND update_time BETWEEN #{dataBegin} AND #{dataEnd}
+    </select>
+    <!--获取最活跃的用户-->
+    <select id="getMostActiveUser" resultType="java.lang.String">
+        -- 步骤 1: 找出出现次数最多的 user_id
+        WITH MostFrequentUser AS (
+            SELECT user_id, COUNT(*) AS record_count
+            FROM xxmtb_wallpaperuser
+            WHERE update_time BETWEEN #{dataBegin} AND #{dataEnd}
+            GROUP BY user_id
+            ORDER BY record_count DESC
+            LIMIT 1
+            )
+
+        -- 步骤 2: 将该 user_id 与 xxmtb_user 表中的 id 进行连接，找到对应的 user_name
+        SELECT u.user_name
+        FROM xxmtb_user u
+                 JOIN MostFrequentUser mfu ON u.id = mfu.user_id;
+    </select>
+    <!--获取下载量最多的壁纸-->
+    <select id="getTopDownload" resultType="java.lang.String">
+        -- 步骤 1: 筛选 update_time 在两个日期之间的记录
+        -- 步骤 2: 过滤 action_type = 'download' 的记录
+        -- 步骤 3: 按 wallpaper_id 分组并计数
+        -- 步骤 4: 找到下载次数最多的 wallpaper_id
+        -- 步骤 5: 最终只返回 wallpaper_id
+
+        SELECT wallpaper_id
+        FROM xxmtb_wallpaperuser
+        WHERE update_time BETWEEN #{dataBegin} AND #{dataEnd}
+          AND action_type = 'download'
+        GROUP BY wallpaper_id
+        ORDER BY COUNT(DISTINCT user_id) DESC
+            LIMIT 1;
+    </select>
+    <!--发布最多的发布者-->
+    <select id="getTopNickName" resultType="java.lang.String">
+        -- 步骤 1: 筛选 create_time 在两个日期之间的记录
+        -- 步骤 2: 按 nickname 分组并计数
+        -- 步骤 3: 找到出现次数最多的 nickname
+        -- 步骤 4: 最终只返回 nickname
+
+        SELECT nickname
+        FROM xxmtb_wallpaper
+        WHERE create_time BETWEEN #{dataBegin} AND #{dataEnd}
+        GROUP BY nickname
+        ORDER BY COUNT(*) DESC
+            LIMIT 1;
+    </select>
+    <!--获取详细数据-->
+    <select id="getDetailData" resultType="com.xxmserver.domain.vo.DashboardDetailVO">
+        SELECT
+            COUNT(DISTINCT wu.user_id) AS user_count,
+            COUNT(DISTINCT wd.wallid) AS wallpaper_count,
+            SUM(CASE WHEN wu.action_type = 'score' THEN 1 ELSE 0 END) AS score_count,
+            SUM(CASE WHEN wu.action_type = 'download' THEN 1 ELSE 0 END) AS download_count,
+            DATE(wu.update_time) AS update_date
+        FROM
+            xxmtb_wallpaperdynamic wd
+            JOIN
+            xxmtb_wallpaperuser wu ON wd.wallid = wu.wallpaper_id AND wd.user_id = wu.user_id
+        WHERE
+            wu.update_time BETWEEN #{dataBegin} AND #{dataEnd}
+        GROUP BY
+            DATE(wu.update_time)
+        ORDER BY
+            update_date;
+    </select>
+
+
+</mapper>
