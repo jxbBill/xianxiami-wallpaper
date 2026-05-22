@@ -1,0 +1,37 @@
+      <el-table :data="paginatedUsers"  style="width: 100%; max-height: 600px; overflow-y: auto" border>
+        <el-table-column prop="id" label="ID" width="80"></el-table-column>
+        <el-table-column prop="username" label="用户名称"></el-table-column>      
+        <el-table-column label="头像">
+          <template #default="scope">
+            <el-avatar :src="scope.row.avatar"></el-avatar>
+          </template>
+        </el-table-column>
+        <el-table-column prop="status" label="用户状态" width="100">
+          <template #default="scope">
+            <el-tag :type="scope.row.status ? 'success' : 'danger'">
+              {{ scope.row.status ? '启用' : '禁用' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="isAdmin" label="管理员状态" width="100">
+          <template #default="scope">
+            <el-tag :type="scope.row.isAdmin  ? 'success' : 'info'">
+              {{ scope.row.isAdmin ? '是' : '否' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="createdBy" label="创建者ID" width="100">
+          <template #default="scope">
+            <span v-if="scope.row.createdBy"> {{ scope.row.createdBy }}</span>
+            <span v-else>系统</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="createTime" label="创建时间" width="180"></el-table-column>
+        <el-table-column prop="updateTime" label="更新时间" width="180"></el-table-column>
+        <el-table-column label="操作" width="180">
+          <template #default="scope">
+            <el-button size="small" @click="openEditDialog(scope.row)">编辑</el-button>
+            <el-button size="small" type="danger" @click="deleteUser(scope.row.id)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
